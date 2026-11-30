@@ -1,0 +1,43 @@
+services:
+  coop-portal:
+    image: bkimminich/juice-shop:latest
+    container_name: coop-portal
+    restart: always
+    mem_limit: 512m
+    networks:
+      - waf_net
+
+  coop-waf:
+    image: owasp/modsecurity-crs:nginx
+    container_name: coop-waf
+    restart: always
+    mem_limit: 384m
+    ports:
+      - "8443:8443"
+    environment:
+      - SERVER_NAME=portal.coopistmena.pa
+      - BACKEND=http://coop-portal:3000
+      - MODSEC_RULE_ENGINE=On
+      - PARANOIA=2
+      - ANOMALY_INBOUND=5
+      - ANOMALY_OUTBOUND=4
+      - SSL_CERT_FILE=/etc/nginx/conf/server.crt
+      - SSL_CERT_KEY_FILE=/etc/nginx/conf/server.key
+      - MODSEC_AUDIT_LOG_FORMAT=JSON
+      - MODSEC_AUDIT_LOG=/var/log/modsecurity/audit.log
+    volumes:
+      - ./certs/cooperativa.crt:/etc/nginx/conf/server.crt:ro
+      - ./certs/cooperativa.key:/etc/nginx/conf/server.key:ro
+      - ./rules/virtual-patches.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-VIRTUAL-PATCH.conf:ro
+      - ./rules/custom-rules.conf:/etc/modsecurity.d/owasp-crs/rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:ro
+      - ./nginx/rate_limit.conf:/etc/nginx/conf.d/rate_limit.conf:ro
+      - ./nginx/security_headers.conf:/etc/nginx/templates/includes/cors.conf.template:ro
+      - ./logs:/var/log/modsecurity
+    depends_on:
+      - coop-portal
+    networks:
+      - waf_net
+
+networks:
+  waf_net:
+    driver: bridge

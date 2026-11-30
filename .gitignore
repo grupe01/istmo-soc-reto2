@@ -1,0 +1,7 @@
+*.key
+*.pem
+*.tar
+*.log
+logs/
+offline-images/
+forense/

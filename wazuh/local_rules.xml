@@ -1,0 +1,41 @@
+<group name="windows,security,audit_cleared,">
+  <rule id="100010" level="12">
+    <if_sid>63103, 60122</if_sid>
+    <description>ALERTA CRITICA SOC: Borrado de registros de seguridad en Windows Server (Event ID 1102)</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="modsecurity,waf,web_attack,">
+  <rule id="100200" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="transaction.response.http_code">^403$</field>
+    <description>WAF ModSecurity: Peticion web bloqueada (HTTP 403) en $(transaction.request.uri)</description>
+  </rule>
+
+  <rule id="100201" level="7">
+    <if_sid>100200, 81619</if_sid>
+    <match>"ruleId":"9</match>
+    <description>WAF Severidad MEDIA: Anomalia o escaneo OWASP CRS detectado en $(transaction.request.uri)</description>
+  </rule>
+
+  <rule id="100202" level="10">
+    <if_sid>100200, 81619</if_sid>
+    <match>"ruleId":"10050</match>
+    <description>WAF Severidad ALTA: Parche Virtual activado contra ataque dirigido en $(transaction.request.uri)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="100203" level="13" frequency="5" timeframe="30">
+    <if_matched_group>waf</if_matched_group>
+    <same_field>transaction.client_ip</same_field>
+    <description>WAF Severidad CRITICA: Ataque web automatizado o fuerza bruta sostenida desde $(transaction.client_ip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+</group>

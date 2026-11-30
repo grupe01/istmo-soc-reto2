@@ -1,0 +1,28 @@
+services:
+  glpi-db:
+    image: mariadb:10.11
+    container_name: glpi-db
+    restart: always
+    mem_limit: 512m
+    environment:
+      - MARIADB_ROOT_PASSWORD=RootGlpi2026!
+      - MARIADB_DATABASE=glpidb
+      - MARIADB_USER=glpiuser
+      - MARIADB_PASSWORD=GlpiPass2026!
+    volumes:
+      - glpi_db_data:/var/lib/mysql
+
+  glpi-app:
+    image: diouxx/glpi:latest
+    container_name: glpi-app
+    restart: always
+    mem_limit: 512m
+    ports:
+      - "8080:80"
+    environment:
+      - TIMEZONE=America/Panama
+    depends_on:
+      - glpi-db
+
+volumes:
+  glpi_db_data:
