@@ -109,4 +109,4 @@ sudo docker compose up -d
 ```
 
 ![Evidencia Docker WAF y TLS](assets/03-waf-docker-tls.png)
-*(Nota: Coloque la captura correspondiente en `docs/assets/03-waf-docker-tls.png`)*
+
