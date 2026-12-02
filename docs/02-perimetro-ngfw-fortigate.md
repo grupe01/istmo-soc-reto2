@@ -60,4 +60,4 @@ end
 Ante la detección de un ataque activo desde Kali Linux (`192.168.211.129`), se demostró la capacidad de aislamiento inmediato creando una política superior (`Block-Attacker-Kali` con acción `DENY`) posicionada por encima de `WAN-to-WAF-HTTPS`, cortando el tráfico antes de alcanzar la Capa 7.
 
 ![Evidencia Políticas y VIP FortiGate](assets/02-fortigate-vip-politicas.png)
-*(Nota: Coloque la captura correspondiente en `docs/assets/02-fortigate-vip-politicas.png`)*
+
