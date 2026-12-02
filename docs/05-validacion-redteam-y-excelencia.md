@@ -65,4 +65,4 @@ sha256sum ~/istmo-soc/forense/* > ~/istmo-soc/forense/hashes_sha256.txt
 ```
 
 ![Evidencia Pruebas Kali y Alertas Wazuh](assets/05-validacion-kali-wazuh.png)
-*(Nota: Coloque la captura correspondiente en `docs/assets/05-validacion-kali-wazuh.png`)*
+
