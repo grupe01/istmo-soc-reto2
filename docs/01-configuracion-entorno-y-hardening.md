@@ -69,4 +69,3 @@ auditpol /set /subcategory:"Logon" /success:enable /failure:enable
 ```
 
 ![Evidencia Hardening y Entorno](assets/01-hardening-entorno.png)
-*(Nota: Coloque la captura correspondiente en `docs/assets/01-hardening-entorno.png`)*
