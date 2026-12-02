@@ -104,4 +104,4 @@ volumes:
 Ambos servidores (`lortcloud` en Ubuntu y `WIN-338GMM9KH4Q` en Windows Server 2022) reportan automáticamente mediante `glpi-agent` hacia `http://10.10.10.20:8080/front/inventory.php`.
 
 ![Evidencia Wazuh y GLPI](assets/04-wazuh-glpi.png)
-*(Nota: Coloque la captura correspondiente en `docs/assets/04-wazuh-glpi.png`)*
+
