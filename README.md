@@ -53,30 +53,14 @@ Se diseñó e implementó una arquitectura de **Defensa en Profundidad (DiD)** s
 
 ## 🏗️ 3. Topología y Direccionamiento del Entorno
 
-```text
-[ Kali Linux (Red Team) ] 192.168.211.129 (VMnet8 - WAN)
-           │
-           ▼  HTTPS (443/tcp) | HTTP (80/tcp -> DENY)
-┌─────────────────────────────────────────────────────────┐
-│             NGFW FortiGate VM (Perímetro)               │
-│   port1 (WAN): 192.168.211.130  │  port2 (LAN): 10.10.10.1
-└──────────────────────────┬──────────────────────────────┘
-                           │  VIP Port Forward (443 -> 8443)
-                           ▼  Segmento Interno VMnet2 (10.10.10.0/24)
-┌────────────────────────────────────────────────────────────────────────┐
-│  Servidor Ubuntu 24.04.5 LTS (`lortcloud` - 10.10.10.20)               │
-│  ├── [Docker: coop-waf]       :8443 (TLS / ModSecurity v3 / CRS P2)    │
-│  │      └──▶ [Docker: coop-portal] :3000 (OWASP Juice Shop - Aislado)  │
-│  ├── [Docker: wazuh-cluster]  :443 (Dashboard), :1514 (Agentes), :514  │
-│  └── [Docker: glpi-app + db]  :8080 (GLPI ITAM) + MariaDB 10.11 (:3306)│
-└────────────────────────────────────────────────────────────────────────┘
-                           ▲  Agente Wazuh + Sysmon + GLPI Agent
-                           │
-┌────────────────────────────────────────────────────────────────────────┐
-│  Servidor Corporativo Windows Server 2022 (`WIN-338GMM9KH4Q`)          │
-│  IP LAN: 10.10.10.30/24 (VMnet2)                                       │
-└────────────────────────────────────────────────────────────────────────┘
-```
+![Topología de Red y Direccionamiento IP - Istmo SOC](docs/assets/topologia-entorno.png)
+
+| Host / Dispositivo | Sistema Operativo / Rol | Interfaz / Red | Dirección IP | Servicios / Puertos Clave |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kali Linux** | Kali GNU/Linux (Atacante) | `eth0` (`VMnet8`) | `192.168.211.129` | `curl`, `nmap`, `sqlmap`, `nikto` |
+| **FortiGate VM** | FortiOS (NGFW Perimetral) | `port1` (`VMnet8`) / `port2` (`VMnet2`) | `192.168.211.130` / `10.10.10.1` | VIP `443->8443`, Syslog `514/UDP` |
+| **`lortcloud`** | Ubuntu 24.04.5 LTS (Docker Host) | `ens33` (`VMnet2`) | `10.10.10.20` | WAF (`8443`), Wazuh (`443`), GLPI (`8080`) |
+| **`WIN-338GMM9KH4Q`** | Windows Server 2022 (Corporativo) | `Ethernet0` (`VMnet2`) | `10.10.10.30` | Wazuh Agent, Sysmon64, GLPI Agent |
 
 | Host / Dispositivo | Sistema Operativo / Rol | Interfaz / Red | Dirección IP | Servicios / Puertos Clave |
 | :--- | :--- | :--- | :--- | :--- |
