@@ -31,41 +31,51 @@ Los eventos JSON generados por ModSecurity en `/var/log/modsecurity/audit.log` s
 ```bash
 cd ~/istmo-soc-reto2
 sudo docker cp wazuh/local_rules.xml single-node-wazuh.manager-1:/var/ossec/etc/rules/local_rules.xml
-sudo docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-control restart
+sudo docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-analysisd -t
+sudo docker restart single-node-wazuh.manager-1
 ```
 
 Contenido de las reglas personalizadas por severidad y mapeo MITRE ATT&CK:
 
 ```xml
-<group name="modsecurity,waf,">
-  <rule id="100200" level="3">
-    <decoded_as>json</decoded_as>
-    <field name="transaction.producer.modsecurity">\.+</field>
-    <description>WAF ModSecurity: Evento registrado en portal cooperativa ($(transaction.request.uri))</description>
-  </rule>
-  <rule id="100201" level="7">
-    <if_sid>100200</if_sid>
-    <field name="transaction.response.http_code">^429$\vert{}^400$</field>
-    <description>WAF ModSecurity [SEVERIDAD MEDIA]: Limite de tasa excedido o peticion anomala desde $(transaction.client_ip)</description>
-  </rule>
-  <rule id="100202" level="10">
-    <if_sid>100200</if_sid>
-    <field name="transaction.response.http_code">^403$</field>
-    <description>WAF ModSecurity [SEVERIDAD ALTA]: Ataque web bloqueado por OWASP CRS desde $(transaction.client_ip) hacia$(transaction.request.uri)</description>
-  </rule>
-  <rule id="100203" level="13">
-    <if_sid>100202</if_sid>
-    <match>PARCHE VIRTUAL COOP</match>
-    <description>WAF ModSecurity [SEVERIDAD CRITICA]: Parche Virtual activado contra ataque dirigido desde $(transaction.client_ip)</description>
-  </rule>
-</group>
-
 <group name="windows,security,audit_cleared,">
   <rule id="100010" level="12">
     <if_sid>63103, 60122</if_sid>
     <description>ALERTA CRITICA SOC: Borrado de registros de seguridad en Windows Server (Event ID 1102)</description>
     <mitre>
       <id>T1070.001</id>
+    </mitre>
+  </rule>
+</group>
+
+<group name="modsecurity,waf,web_attack,">
+  <rule id="100200" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="transaction.response.http_code">^403$</field>
+    <description>WAF ModSecurity: Peticion web bloqueada (HTTP 403) en $(transaction.request.uri)</description>
+  </rule>
+
+  <rule id="100201" level="7">
+    <if_sid>100200, 81619</if_sid>
+    <match>"ruleId":"9</match>
+    <description>WAF Severidad MEDIA: Anomalia o escaneo OWASP CRS detectado en $(transaction.request.uri)</description>
+  </rule>
+
+  <rule id="100202" level="10">
+    <if_sid>100200, 81619</if_sid>
+    <match>"ruleId":"10050</match>
+    <description>WAF Severidad ALTA: Parche Virtual activado contra ataque dirigido en $(transaction.request.uri)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="100203" level="13" frequency="5" timeframe="30">
+    <if_matched_sid>100200</if_matched_sid>
+    <same_field>transaction.client_ip</same_field>
+    <description>WAF Severidad CRITICA: Ataque web automatizado o fuerza bruta sostenida desde $(transaction.client_ip)</description>
+    <mitre>
+      <id>T1110</id>
     </mitre>
   </rule>
 </group>
