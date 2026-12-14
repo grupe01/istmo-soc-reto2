@@ -1,7 +1,6 @@
-[03-despliegue-docker-waf-modsecurity.md](https://github.com/user-attachments/files/35762157/03-despliegue-docker-waf-modsecurity.md)
 # Fase 3: Despliegue Docker del WAF ModSecurity v3 y Portal Web
 
-[⬅️ Anterior: Fase 2 — Perímetro NGFW FortiGate](02-perimetro-ngfw-fortigate.md) | [Siguiente: Fase 4 — SIEM Wazuh e ITAM GLPI ➡️](04-observabilidad-siem-wazuh-e-itam-glpi.md)
+[<- Anterior: Fase 2 — Perímetro NGFW FortiGate](02-perimetro-ngfw-fortigate.md) | [Siguiente: Fase 4 — SIEM Wazuh e ITAM GLPI ->](04-observabilidad-siem-wazuh-e-itam-glpi.md)
 
 ---
 
@@ -9,7 +8,7 @@
 
 La aplicación web vulnerable (**OWASP Juice Shop**, contenedor `coop-portal`) **no publica ningún puerto hacia la red host**. Únicamente es accesible a través de la red puente interna `waf_net` desde el contenedor proxy inverso **`coop-waf`** (`owasp/modsecurity-crs:nginx`).
 
-### Definición Declarativa (`coop-waf/docker-compose.yml`)
+### Definición Declarativa ([`coop-waf/docker-compose.yml`](../coop-waf/docker-compose.yml))
 
 ```yaml
 services:
@@ -62,7 +61,7 @@ networks:
 
 ## 2. Controles de Excelencia Implementados en Capa 7
 
-### 2.1. Parches Virtuales (*Virtual Patching* — `rules/virtual-patches.conf`)
+### 2.1. Parches Virtuales (*Virtual Patching* — [`coop-waf/rules/virtual-patches.conf`](../coop-waf/rules/virtual-patches.conf))
 Mitigan vulnerabilidades críticas conocidas de OWASP Juice Shop sin alterar una sola línea de código Node.js:
 
 ```apache
@@ -77,7 +76,7 @@ SecRule REQUEST_URI "@beginsWith /rest/products/search" \
   SecRule ARGS:q "@rx (?i:(\bunion\b|\bselect\b|\bsqlite_master\b|'))" "t:none"
 ```
 
-### 2.2. Afinamiento `PARANOIA=2` y Exclusión de Falsos Positivos (`rules/custom-rules.conf`)
+### 2.2. Afinamiento `PARANOIA=2` y Exclusión de Falsos Positivos ([`coop-waf/rules/custom-rules.conf`](../coop-waf/rules/custom-rules.conf))
 Al elevar el motor OWASP CRS a **`PARANOIA=2`**, se excluyeron selectivamente reglas que generaban falsos positivos sobre tráfico legítimo de APIs REST y navegación por IP:
 
 ```apache
@@ -87,7 +86,7 @@ SecRuleUpdateTargetById 942430 "!ARGS:comment"
 SecRuleUpdateTargetById 942431 "!ARGS:comment"
 ```
 
-### 2.3. Cabeceras de Seguridad HTTP y Rate Limiting (`nginx/`)
+### 2.3. Cabeceras de Seguridad HTTP y Rate Limiting (`coop-waf/nginx/`)
 - **Cabeceras forzadas:** `Strict-Transport-Security` (HSTS), `Content-Security-Policy` (CSP), `X-Frame-Options: SAMEORIGIN` y `X-Content-Type-Options: nosniff`.
 - **Rate Limiting:** Limitación de tasa en Nginx (`limit_req_zone` a `10r/s` con ráfaga controlada), devolviendo **`HTTP 429 Too Many Requests`** ante automatizaciones agresivas o fuerza bruta.
 
@@ -95,11 +94,11 @@ SecRuleUpdateTargetById 942431 "!ARGS:comment"
 
 ## 3. Procedimiento de Prueba Comparativa (WAF Activo vs. Desactivado)
 
-Para evidenciar el impacto del WAF durante la defensa en vivo, se alterna el motor `MODSEC_RULE_ENGINE`:
+Para evidenciar el impacto del WAF durante la defensa en vivo desde el repositorio clonado, se alterna el motor `MODSEC_RULE_ENGINE`:
 
 ```bash
 # 1. Desactivar reglas de bloqueo (modo pasivo para prueba de explotación)
-cd ~/istmo-soc/coop-waf
+cd ~/istmo-soc-reto2/coop-waf
 sed -i 's/MODSEC_RULE_ENGINE=On/MODSEC_RULE_ENGINE=Off/' docker-compose.yml
 sudo docker compose up -d
 
@@ -109,4 +108,3 @@ sudo docker compose up -d
 ```
 
 ![Evidencia Docker WAF y TLS](assets/03-waf-docker-tls.png)
-
