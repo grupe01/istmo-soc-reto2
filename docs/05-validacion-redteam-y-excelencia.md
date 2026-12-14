@@ -1,68 +1,69 @@
-# Fase 5: Validación Red Team, Pruebas Comparativas y Evidencia Forense
+# Fase 5: Validación Red Team, Pruebas Comparativas y Preservación Forense
 
-[⬅️ Anterior: Fase 4 — SIEM Wazuh e ITAM GLPI](04-observabilidad-siem-wazuh-e-itam-glpi.md) | [🏠 Volver al Inicio](../README.md)
+[<- Anterior: Fase 4 — SIEM Wazuh e ITAM GLPI](04-observabilidad-siem-wazuh-e-itam-glpi.md) | [Volver al README principal ->](../README.md)
 
 ---
 
-## 1. Batería de Pruebas desde Kali Linux (`192.168.211.129`)
+## 1. Batería de Pruebas Ofensivas desde Kali Linux (`192.168.211.129`)
 
-Todas las pruebas se ejecutaron atravesando el perímetro real en `https://192.168.211.130/` (FortiGate VIP `443` $\rightarrow$ Ubuntu WAF `8443` $\rightarrow$ Juice Shop `3000`):
+Todas las pruebas se ejecutaron atravesando la interfaz externa WAN del FortiGate (`https://192.168.211.130`) para validar la defensa en profundidad real:
 
-### 1.1. Tráfico Legítimo y Reconocimiento Perimetral
+### 1.1. Reconocimiento y Escaneo Perimetral (`Nmap` y `Nikto`)
 ```bash
-# Acceso legítimo (sin falsos positivos con PARANOIA=2) -> HTTP/2 200
-curl -k -I "[https://192.168.211.130/](https://192.168.211.130/)"
-
-# Escaneo de puertos perimetral -> Solo 443/tcp open; 80/tcp y 22/tcp filtered
 nmap -sV -p 22,80,443 192.168.211.130
+nikto -h [https://192.168.211.130](https://192.168.211.130) -ssl -Tuning 123b -maxtime 45s
 ```
+- **Resultado:** `Nmap` confirma puertos `22/tcp` y `80/tcp` filtrados y únicamente `443/tcp` abierto. `Nikto` verifica el certificado `CN=portal.coopistmena.pa` y las cabeceras `Strict-Transport-Security` y `Content-Security-Policy`.
 
-### 1.2. Explotación OWASP Top 10 y Parches Virtuales
+### 1.2. Explotación Web OWASP Top 10 y APIs REST
 ```bash
-# 1. SQLi Bypass en Login (Activa Parche Virtual 100501 -> Wazuh Regla 100203 Nivel 13)
+# 1. Bypass SQLi en Login (Parche Virtual 100501)
 curl -k -i -X POST "[https://192.168.211.130/rest/user/login](https://192.168.211.130/rest/user/login)" \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@coopistmena.pa'\'' OR 1=1--","password":"123"}'
+  -d '{"email":"admin@coopistmena.pa'\'' OR 1=1--","password":"test"}'
 
-# 2. SQLi UNION SELECT en Buscador (Activa Parche Virtual 100502 -> Wazuh Regla 100203 Nivel 13)
-curl -k -I "[https://192.168.211.130/rest/products/search?q=1'%20UNION%20SELECT%201,2,3--](https://192.168.211.130/rest/products/search?q=1'%20UNION%20SELECT%201,2,3--)"
+# 2. Extracción SQLi automatizada con SQLMap (Parche Virtual 100502)
+sqlmap -u "[https://192.168.211.130/rest/products/search?q=apple](https://192.168.211.130/rest/products/search?q=apple)" --batch --level=2 --risk=1 --dbs
 
-# 3. Cross-Site Scripting (XSS) y Path Traversal (OWASP CRS -> Wazuh Regla 100202 Nivel 10)
+# 3. Cross-Site Scripting (XSS) y Local File Inclusion (LFI)
 curl -k -I "[https://192.168.211.130/rest/products/search?q=%3Cscript%3Ealert(document.cookie)%3C/script%3E](https://192.168.211.130/rest/products/search?q=%3Cscript%3Ealert(document.cookie)%3C/script%3E)"
 curl -k -I "[https://192.168.211.130/ftp?file=../../../../etc/passwd](https://192.168.211.130/ftp?file=../../../../etc/passwd)"
 
-# 4. Prueba de Rate Limiting en Capa 7 (Wazuh Regla 100201 Nivel 7)
+# 4. Abuso de API REST y Rate Limiting (HTTP 429)
 seq 1 35 | xargs -P 10 -I {} curl -k -s -o /dev/null -w "%{http_code}\n" "[https://192.168.211.130/api/Products](https://192.168.211.130/api/Products)" | sort | uniq -c
 ```
 
 ---
 
-## 2. Matriz Comparativa de Resultados (WAF `On` vs. WAF `Off`)
+## 2. Matriz Comparativa de Resultados (WAF Desactivado vs. WAF Activo)
 
-| Vector de Prueba | WAF Desactivado (`Off`) | WAF Activo (`On`) | Regla WAF Activada | Alerta Wazuh SIEM |
-| :--- | :---: | :---: | :--- | :--- |
-| **Navegación Legítima (`GET /`)** | `HTTP/2 200` | `HTTP/2 200` | Ninguna (0 falsos positivos) | — |
-| **SQLi Login (`POST /rest/user/login`)** | `HTTP/2 200` *(Entrega token JWT admin)* | **`HTTP/2 403`** | Parche Virtual **`100501`** | **`100203`** (Nivel 13 - Crítica) |
-| **SQLi Buscador (`?q=1' UNION SELECT...`)** | `HTTP/2 200` *(Vulnerable en SQLMap)* | **`HTTP/2 403`** | Parche Virtual **`100502`** | **`100203`** (Nivel 13 - Crítica) |
-| **XSS Reflejado (`?q=<script>...`)** | `HTTP/2 200` | **`HTTP/2 403`** | OWASP CRS (`941xxx`) | **`100202`** (Nivel 10 - Alta) |
-| **Path Traversal (`?file=../../../../etc/passwd`)** | `HTTP/2 200` | **`HTTP/2 403`** | OWASP CRS (`930xxx`) | **`100202`** (Nivel 10 - Alta) |
-| **Ráfaga API (`35 req` concurrentes)** | `35x HTTP/2 200` | **`HTTP/2 429`** *(Bloqueo exceso)* | Nginx `rate_limit.conf` | **`100201`** (Nivel 7 - Media) |
-| **Borrado Log Windows (`Clear-EventLog`)** | Registrado localmente | Registrado + Alertado | Windows Security `1102` | **`100010`** (Nivel 12 - `T1070.001`) |
+| Vector de Ataque | Endpoint / Objetivo | WAF Desactivado (`Off`) | WAF Activo (`PARANOIA=2` + Parches) | Alerta Wazuh SIEM |
+| :--- | :--- | :--- | :--- | :--- |
+| **SQLi Auth Bypass** | `POST /rest/user/login` | `HTTP 200` (Token JWT emitido) | `HTTP/2 403 Forbidden` (Regla `100501`) | ID `100203` (Nivel 13 - Crítica) |
+| **SQLi Unión / Dump** | `GET /rest/products/search?q=` | `HTTP 200` (Volcado tabla `Users`) | `HTTP/2 403 Forbidden` (Regla `100502`) | ID `100203` (Nivel 13 - Crítica) |
+| **Cross-Site Scripting** | `GET /rest/products/search?q=<script>` | `HTTP 200` (Payload reflejado) | `HTTP/2 403 Forbidden` (OWASP CRS) | ID `100202` (Nivel 10 - Alta) |
+| **Path Traversal / LFI** | `GET /ftp?file=../../../../etc/passwd` | Exposición de rutas internas | `HTTP/2 403 Forbidden` (OWASP CRS) | ID `100202` (Nivel 10 - Alta) |
+| **Fuerza Bruta / Flood API** | `GET /api/Products` (35 req/ráfaga) | `35 x HTTP 200` | `26 x HTTP 200` / `9 x HTTP 429` | ID `100201` (Nivel 7 - Media) |
 
 ---
 
-## 3. Preservación Forense Volátil (RFC 3227) e Integridad SHA-256
+## 3. Preservación Forense Volátil (RFC 3227) y Empaquetado Offline
 
-Antes de alterar el estado de los contenedores tras un incidente simulado, se recolectó evidencia volátil en Ubuntu (`10.10.10.20`) sin apagar la máquina virtual, generando hashes criptográficos `SHA-256` para la cadena de custodia:
+Para garantizar la cadena de custodia sin apagar las máquinas virtuales tras el simulacro de incidente, se recolectaron artefactos volátiles y se sellaron con **SHA-256**:
 
 ```bash
 mkdir -p ~/istmo-soc/forense
-date -u > ~/istmo-soc/forense/timestamp_utc.txt
-ps auxf > ~/istmo-soc/forense/procesos_volatiles.txt
-ss -tulnp > ~/istmo-soc/forense/sockets_activos.txt
+date -u > ~/istmo-soc/forense/ubuntu_volatil.txt
+ss -tulnp >> ~/istmo-soc/forense/ubuntu_volatil.txt
+ps auxf >> ~/istmo-soc/forense/ubuntu_volatil.txt
 cp ~/istmo-soc/coop-waf/logs/audit.log ~/istmo-soc/forense/waf_audit_evidencia.log
-sha256sum ~/istmo-soc/forense/* > ~/istmo-soc/forense/hashes_sha256.txt
+sha256sum ~/istmo-soc/forense/* | tee ~/istmo-soc/forense/hashes_ubuntu_sha256.txt
 ```
 
-![Evidencia Pruebas Kali y Alertas Wazuh](assets/05-validacion-kali-wazuh.png)
+Adicionalmente, las imágenes Docker del WAF y del portal se empaquetaron para despliegue sin conexión a Internet:
 
+```bash
+sudo docker save -o ~/istmo-soc/offline-images/coop-waf-portal.tar owasp/modsecurity-crs:nginx bkimminich/juice-shop:latest
+```
+
+![Evidencia Validación Red Team y Wazuh](assets/05-validacion-kali-wazuh.png)
