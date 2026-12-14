@@ -1,7 +1,6 @@
-[01-configuracion-entorno-y-hardening.MD](https://github.com/user-attachments/files/35761909/01-configuracion-entorno-y-hardening.MD)
 # Fase 1: Configuración del Entorno Híbrido y Hardening CIS
 
-[⬅️ Volver al README principal](../README.md) | [Siguiente: Fase 2 — Perímetro NGFW FortiGate ➡️](02-perimetro-ngfw-fortigate.md)
+[<- Volver al README principal](../README.md) | [Siguiente: Fase 2 — Perímetro NGFW FortiGate ->](02-perimetro-ngfw-fortigate.md)
 
 ---
 
@@ -52,7 +51,7 @@ Siguiendo el principio de **"Asegurar al Defensor"**, se ejecutó una auditoría
    - Instalación de banners legales (`/etc/issue` y `/etc/issue.net`).
    - Activación de actualizaciones automáticas de seguridad (`unattended-upgrades`) y restricción de permisos en archivos críticos (`/etc/shadow`, `/etc/crontab`).
    - Endurecimiento de parámetros de red en `sysctl` (protección contra *IP Spoofing* y redirecciones ICMP).
-3. **Auditoría posterior:** Incremento del *Hardening Index* en Lynis de **65 $\rightarrow$ 67** y mejora en las métricas de **Wazuh SCA** (*Security Configuration Assessment*).
+3. **Auditoría posterior:** Incremento del *Hardening Index* en Lynis de **65 -> 67** y mejora en **Wazuh SCA** (*Security Configuration Assessment*) de **36 % (59 Passed)** a **37 % (61 Passed)**.
 
 ### 3.2. Bastionado en Windows Server 2022 (`WIN-338GMM9KH4Q`)
 Ejecución de controles de endurecimiento mediante PowerShell:
