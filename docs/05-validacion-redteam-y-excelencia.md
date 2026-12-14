@@ -1,6 +1,30 @@
 # Fase 5: Validación Red Team, Pruebas Comparativas y Preservación Forense
 
 [<- Anterior: Fase 4 — SIEM Wazuh e ITAM GLPI](04-observabilidad-siem-wazuh-e-itam-glpi.md) | [Volver al README principal ->](../README.md)
+---
+##  Control del Motor WAF en Ubuntu (Modo Activo vs. Desactivado)
+
+Para ejecutar las pruebas comparativas desde el servidor anfitrión Ubuntu (`10.10.10.20`) sin detener el proxy inverso TLS, se alterna la variable `MODSEC_RULE_ENGINE` en `coop-waf/docker-compose.yml` (usa `~/istmo-soc-reto2/coop-waf` si clonaste el repositorio o `~/istmo-soc/coop-waf` desde la carpeta original del laboratorio):
+
+### Apagar reglas de bloqueo del WAF (`MODSEC_RULE_ENGINE=Off`)
+```bash
+cd ~/istmo-soc-reto2/coop-waf
+sed -i 's/MODSEC_RULE_ENGINE=On/MODSEC_RULE_ENGINE=Off/' docker-compose.yml
+sudo docker compose up -d
+
+# Verificar que el motor quedó apagado (debe mostrar: SecRuleEngine Off)
+sudo docker exec coop-waf grep "SecRuleEngine" /etc/modsecurity.d/modsecurity.conf
+```
+
+### Encender reglas de bloqueo del WAF (`MODSEC_RULE_ENGINE=On`)
+```bash
+cd ~/istmo-soc-reto2/coop-waf
+sed -i 's/MODSEC_RULE_ENGINE=Off/MODSEC_RULE_ENGINE=On/' docker-compose.yml
+sudo docker compose up -d
+
+# Verificar que el motor volvió a modo bloqueo (debe mostrar: SecRuleEngine On)
+sudo docker exec coop-waf grep "SecRuleEngine" /etc/modsecurity.d/modsecurity.conf
+```
 
 ---
 
