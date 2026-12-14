@@ -1,13 +1,12 @@
-[04-observabilidad-siem-wazuh-e-itam-glpi.md](https://github.com/user-attachments/files/35762201/04-observabilidad-siem-wazuh-e-itam-glpi.md)
 # Fase 4: Observabilidad SIEM (Wazuh v4.9.0) e Inventario ITAM (GLPI)
 
-[⬅️ Anterior: Fase 3 — Despliegue Docker WAF](03-despliegue-docker-waf-modsecurity.md) | [Siguiente: Fase 5 — Validación Red Team y Forense ➡️](05-validacion-redteam-y-excelencia.md)
+[<- Anterior: Fase 3 — Despliegue Docker WAF](03-despliegue-docker-waf-modsecurity.md) | [Siguiente: Fase 5 — Validación Red Team y Forense ->](05-validacion-redteam-y-excelencia.md)
 
 ---
 
 ## 1. Clúster SIEM/XDR Wazuh v4.9.0 en Docker
 
-El clúster de Wazuh (`single-node`) se desplegó en Ubuntu (`10.10.10.20`) optimizando el consumo de memoria RAM (~1.32 GiB en total) mediante `docker-compose.override.yml`:
+El clúster de Wazuh (`single-node`) se desplegó en Ubuntu (`10.10.10.20`) optimizando el consumo de memoria RAM (~1.32 GiB en total) para operar junto con el WAF y GLPI:
 
 ```yaml
 services:
@@ -25,9 +24,17 @@ services:
 
 ---
 
-## 2. Pipeline de Ingesta y Reglas de Correlación (`local_rules.xml`)
+## 2. Pipeline de Ingesta y Reglas de Correlación ([`wazuh/local_rules.xml`](../wazuh/local_rules.xml))
 
-Los eventos JSON generados por ModSecurity en `/var/log/modsecurity/audit.log` son leídos en tiempo real por `rsyslog` (`/etc/rsyslog.d/30-modsecurity.conf`) y enviados al puerto `514/UDP` del Wazuh Manager, donde se clasifican por severidad:
+Los eventos JSON generados por ModSecurity en `/var/log/modsecurity/audit.log` son leídos en tiempo real por `rsyslog` (`/etc/rsyslog.d/30-modsecurity.conf`) y enviados al puerto `514/UDP` del Wazuh Manager. El archivo [`wazuh/local_rules.xml`](../wazuh/local_rules.xml) de este repositorio se carga en el Manager mediante:
+
+```bash
+cd ~/istmo-soc-reto2
+sudo docker cp wazuh/local_rules.xml single-node-wazuh.manager-1:/var/ossec/etc/rules/local_rules.xml
+sudo docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-control restart
+```
+
+Contenido de las reglas personalizadas por severidad y mapeo MITRE ATT&CK:
 
 ```xml
 <group name="modsecurity,waf,">
@@ -66,9 +73,9 @@ Los eventos JSON generados por ModSecurity en `/var/log/modsecurity/audit.log` s
 
 ---
 
-## 3. Inventario Automatizado ITAM/CMDB (`GLPI + MariaDB`)
+## 3. Inventario Automatizado ITAM/CMDB ([`glpi/docker-compose.yml`](../glpi/docker-compose.yml))
 
-Para erradicar el *Shadow IT* y mantener visibilidad de hardware y software, se desplegó **GLPI** junto a **MariaDB 10.11** en `glpi/docker-compose.yml`:
+Para erradicar el *Shadow IT* y mantener visibilidad de hardware y software, se desplegó **GLPI** junto a **MariaDB 10.11** desde `~/istmo-soc-reto2/glpi`:
 
 ```yaml
 services:
@@ -101,7 +108,11 @@ volumes:
   glpi_db_data:
 ```
 
-Ambos servidores (`lortcloud` en Ubuntu y `WIN-338GMM9KH4Q` en Windows Server 2022) reportan automáticamente mediante `glpi-agent` hacia `http://10.10.10.20:8080/front/inventory.php`.
+Despliegue y sincronización de agentes (`lortcloud` en Ubuntu y `WIN-338GMM9KH4Q` en Windows Server 2022) hacia `http://10.10.10.20:8080/front/inventory.php`:
+
+```bash
+cd ~/istmo-soc-reto2/glpi
+sudo docker compose up -d
+```
 
 ![Evidencia Wazuh y GLPI](assets/04-wazuh-glpi.png)
-
