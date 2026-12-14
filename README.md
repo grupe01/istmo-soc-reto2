@@ -159,4 +159,4 @@ cd ~/istmo-soc-reto2/coop-waf && sudo docker compose up -d
 | **04** | [Observabilidad SIEM (Wazuh) e Inventario ITAM (GLPI)](docs/04-observabilidad-siem-wazuh-e-itam-glpi.md) | Despliegue de Wazuh v4.9.0, pipeline `rsyslog` desde `audit.log`, reglas `100200`–`100203` y `100010` (`Event ID 1102`), y despliegue de GLPI + MariaDB. |
 | **05** | [Validación Red Team, Pruebas Comparativas y Forense](docs/05-validacion-redteam-y-excelencia.md) | Batería de pruebas desde Kali Linux (WAF `On` vs `Off`), resultados en Wazuh Dashboard y preservación forense con `sha256sum`. |
 
----
+----
