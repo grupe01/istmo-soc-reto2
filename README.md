@@ -1,4 +1,4 @@
-# Istmo SOC — Reto #2: Blindaje Perimetral y WAF para Portal Web Transaccional
+# Istmo SOC — Reto #2: Blindaje Perimetral y WAF para Portal Web Transaccional.
 
 ![Estado](https://img.shields.io/badge/Estado-Completado-brightgreen?style=for-the-badge)
 ![WAF](https://img.shields.io/badge/WAF-ModSecurity_v3_%7C_OWASP_CRS-blue?style=for-the-badge)
